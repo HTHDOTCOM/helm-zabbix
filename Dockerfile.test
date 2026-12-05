@@ -1,0 +1,62 @@
+# Test environment for the zabbix Helm chart.
+#
+# Contains the toolchain pinned in mise.toml (helm, helm-docs, kind, kubectl,
+# argocd) plus the Docker CLI. kind starts its Kubernetes "node" containers as
+# siblings on the host Docker daemon, so no privileged mode is needed: mount
+# the host socket at runtime (see scripts/test-container.sh).
+#
+# Build:  docker build -f Dockerfile.test -t helm-zabbix-test .
+# Run:    ./scripts/test-container.sh
+FROM ubuntu:24.04
+
+ARG DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        bash-completion \
+        ca-certificates \
+        curl \
+        less \
+        git \
+        jq \
+        make \
+        python3 \
+        socat \
+        vim-tiny \
+    && rm -rf /var/lib/apt/lists/*
+
+# Docker CLI only (the daemon stays on the host via the mounted socket)
+RUN install -m 0755 -d /etc/apt/keyrings \
+    && curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable" \
+         > /etc/apt/sources.list.d/docker.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends docker-ce-cli docker-compose-plugin \
+    && rm -rf /var/lib/apt/lists/* /etc/apt/sources.list.d/docker.list
+
+# mise installs the exact tool versions pinned in mise.toml into a world-readable
+# location (/opt/mise), so any runtime user (including --user uid:gid runs) can use them.
+ENV MISE_YES=1 \
+    MISE_DATA_DIR=/opt/mise \
+    MISE_INSTALL_PATH=/opt/mise/bin/mise
+RUN useradd -m -s /bin/bash tester \
+    && mkdir -p /workspace /opt/mise \
+    && chown -R tester:tester /workspace /opt/mise
+
+USER tester
+RUN curl -fsSL https://mise.run | sh
+
+WORKDIR /workspace
+COPY --chown=tester:tester mise.toml /workspace/mise.toml
+ENV MISE_TRUSTED_CONFIG_PATHS=/workspace/mise.toml \
+    PATH=/opt/mise/bin:/opt/mise/shims:$PATH
+RUN mise trust /workspace/mise.toml \
+    && mise install \
+    && mise completion bash > /opt/mise/completion.bash \
+    && chmod -R a+rX /opt/mise
+
+# Default to root: on Docker Desktop for macOS the mounted socket is root:root
+# inside the VM, so only root can reach the daemon. Override with
+# TEST_CONTAINER_USER=uid:gid in scripts/test-container.sh on Linux hosts.
+USER root
+
+WORKDIR /workspace/charts/zabbix
+CMD ["bash"]
