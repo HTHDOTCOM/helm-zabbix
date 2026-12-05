@@ -27,11 +27,11 @@ One row per template file under `charts/zabbix/templates/`. `<fullname>` is the 
 | statefulset-zabbix-proxy.yaml | StatefulSet | Zabbix Proxy (SQLite3) (+ optional agent sidecar) | 10051 `zabbix-proxy`, 10050 (agent sidecar) | Zabbix Server (active mode) or monitored devices (passive mode) | `zabbixProxy.enabled` (default false) |
 | daemonset-zabbix-agent.yaml | DaemonSet | Zabbix Agent 2, one per node | 10050 `zabbix-agent` | Zabbix Server / Proxy (passive checks) | `zabbixAgent.enabled && zabbixAgent.runAsDaemonSet` |
 | deployment-zabbix-web.yaml | Deployment | Zabbix Web frontend (nginx) | `zabbixWeb.port` (8080) `zabbix-web` | PostgreSQL, Zabbix Server (via DB config) | `zabbixWeb.enabled` (default true) |
-| deployment-zabbix-webservice.yaml | Deployment | Zabbix Web Service (URL scenario monitoring) | 10053 `webservice` | Called by Zabbix Server (`ZBX_WEBSERVICEURL`) | `zabbixWebService.enabled` (default true) |
+| deployment-zabbix-webservice.yaml | Deployment | Zabbix Web Service (process for communication with external web services) | 10053 `webservice` | Called by Zabbix Server (`ZBX_WEBSERVICEURL`) | `zabbixWebService.enabled` (default true) |
 | deployment-zabbix-java-gateway.yaml | Deployment | Zabbix Java Gateway | 10052 `zabbix-java-gw` | Called by Zabbix Server / Proxy | `zabbixJavaGateway.enabled` (default false) |
 | deployment-webdriver.yaml | Deployment | Selenium standalone Chrome (WebDriver) | `webdriver.port1` (4444), `webdriver.port2` (7900) | Called by Zabbix Server (`ZBX_WEBDRIVERURL`) | `zabbixBrowserMonitoring.enabled && ...webdriver.enabled` |
 | statefulset-postgresql.yaml | StatefulSet | PostgreSQL (or TimescaleDB) | 5432 `db` | Zabbix Server, Zabbix Web | `postgresql.enabled` (default true) |
-| service.yaml | Service ×8 | Cluster services + 2 headless Services (see §5) | — | — | per component |
+| service.yaml | Service ×10 | 8 component Services + 2 headless Services (see §5) | — | — | per component |
 | secret-db-access.yaml | Secret | `<fullname>-db-access` DB credentials | — | Read by all DB clients | created when `postgresAccess.existingSecretName` is empty |
 | job-create-upgrade-db.yaml | Job (hook) | DB schema create/upgrade + HA reconciliation | — | PostgreSQL, Kubernetes API | `zabbixServer.enabled && zabbixServer.zabbixServerHA.enabled` |
 | serviceaccount-create-upgrade-db.yaml | ServiceAccount (hook) | SA of the DB job | — | — | same as job |
