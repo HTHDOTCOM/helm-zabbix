@@ -8,7 +8,7 @@ Single Helm chart `charts/zabbix` deploying Zabbix 8.0 on Kubernetes (kubeVersio
 
 ```text
 .
-├── ARCHITECTURE.md            # component/data-flow reference (this task's output)
+├── ARCHITECTURE.md            # component/data-flow reference for the chart
 ├── CLAUDE.md                  # detailed guidance for AI assistants (architecture, pitfalls, release rules)
 ├── CONTRIBUTING.md            # contribution workflow + maintainer-only release steps
 ├── HISTORY.md                 # repo history (fork of cetic/helm-zabbix)
